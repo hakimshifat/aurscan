@@ -28,14 +28,14 @@ Version `0.1.0` implements the first complete vertical slice: bounded local repo
 
 The easiest installation method is the repository installer. It creates an isolated Python virtual environment under your user account, installs a launcher in `~/.local/bin`, and does not require root privileges or modify system Python.
 
-### Recommended: one-command user installation
+### Recommended: user installation
 
-Download the installer first, then run it. Keeping the download and execution as separate commands makes the script easy to inspect before use:
+This repository is private, so anonymous `raw.githubusercontent.com` downloads are not available. Clone it with your authenticated GitHub CLI, inspect the installer, and run it:
 
 ```bash
-curl --fail --location https://raw.githubusercontent.com/hakimshifat/aurscan/main/install.sh --output /tmp/aurscan-install.sh
-less /tmp/aurscan-install.sh
-bash /tmp/aurscan-install.sh
+gh repo clone hakimshifat/aurscan "$HOME/src/aurscan"
+less "$HOME/src/aurscan/install.sh"
+"$HOME/src/aurscan/install.sh"
 ```
 
 The installer stores the environment in `~/.local/share/aurscan/venv` and creates `~/.local/bin/aurscan`. If `~/.local/bin` is not already on your `PATH`, run:
@@ -51,12 +51,14 @@ To install into a different user-owned location, set `AURSCAN_HOME` and `AURSCAN
 ```bash
 AURSCAN_HOME="$HOME/.local/share/aurscan" \
 AURSCAN_BIN_DIR="$HOME/.local/bin" \
-bash /tmp/aurscan-install.sh
+"$HOME/src/aurscan/install.sh"
 ```
 
 The installer is idempotent, so running it again upgrades the existing environment. It requires Python 3.12 or newer. Set `AURSCAN_PYTHON=/path/to/python3.12` if the preferred interpreter is not discoverable automatically.
 
 ### From a cloned repository
+
+For a public fork or a checkout obtained through another trusted channel:
 
 ```bash
 git clone https://github.com/hakimshifat/aurscan.git
@@ -64,6 +66,8 @@ cd aurscan
 ./install.sh
 aurscan doctor
 ```
+
+For this private repository, use `gh repo clone` as shown above. The installer detects the local `pyproject.toml` and installs from the checkout without downloading another copy.
 
 ### With pipx
 

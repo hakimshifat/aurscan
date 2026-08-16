@@ -4,7 +4,8 @@ set -Eeuo pipefail
 # Install aurscan into an isolated virtual environment without requiring root.
 # The script is safe to rerun and supports local checkouts or a remote archive.
 
-REPO_URL="${AURSCAN_SOURCE_URL:-https://github.com/hakimshifat/aurscan/archive/refs/heads/main.tar.gz}"
+AURSCAN_REPOSITORY="${AURSCAN_REPOSITORY:-hakimshifat/aurscan}"
+AURSCAN_SOURCE_URL="${AURSCAN_SOURCE_URL:-}"
 INSTALL_HOME="${AURSCAN_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/aurscan}"
 BIN_DIR="${AURSCAN_BIN_DIR:-${XDG_BIN_HOME:-$HOME/.local/bin}}"
 VENV_DIR="$INSTALL_HOME/venv"
@@ -29,15 +30,23 @@ need_command() {
 }
 
 if [[ ! -f "$SOURCE_DIR/pyproject.toml" ]]; then
-  need_command curl
-  need_command tar
   TEMP_DIR="$(mktemp -d -t aurscan-install.XXXXXXXX)"
-  ARCHIVE="$TEMP_DIR/aurscan.tar.gz"
-  printf 'Downloading aurscan source from %s\n' "$REPO_URL"
-  curl --fail --location --retry 3 --connect-timeout 10 --max-time 120 --output "$ARCHIVE" "$REPO_URL"
-  tar --extract --gzip --file "$ARCHIVE" --directory "$TEMP_DIR"
-  SOURCE_DIR="$(find "$TEMP_DIR" -mindepth 1 -maxdepth 1 -type d -print -quit)"
-  [[ -n "$SOURCE_DIR" && -f "$SOURCE_DIR/pyproject.toml" ]] || fail "downloaded archive did not contain a valid aurscan project"
+  if [[ -n "$AURSCAN_SOURCE_URL" ]]; then
+    need_command curl
+    need_command tar
+    ARCHIVE="$TEMP_DIR/aurscan.tar.gz"
+    printf 'Downloading aurscan source from %s\n' "$AURSCAN_SOURCE_URL"
+    curl --fail --location --retry 3 --connect-timeout 10 --max-time 120 --output "$ARCHIVE" "$AURSCAN_SOURCE_URL"
+    tar --extract --gzip --file "$ARCHIVE" --directory "$TEMP_DIR"
+    SOURCE_DIR="$(find "$TEMP_DIR" -mindepth 1 -maxdepth 1 -type d -print -quit)"
+  elif command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+    printf 'Cloning %s with the authenticated GitHub CLI\n' "$AURSCAN_REPOSITORY"
+    gh repo clone "$AURSCAN_REPOSITORY" "$TEMP_DIR/aurscan" -- --depth=1
+    SOURCE_DIR="$TEMP_DIR/aurscan"
+  else
+    fail "this repository is private; clone it with 'gh repo clone $AURSCAN_REPOSITORY' or set AURSCAN_SOURCE_URL to a public source archive"
+  fi
+  [[ -n "$SOURCE_DIR" && -f "$SOURCE_DIR/pyproject.toml" ]] || fail "source did not contain a valid aurscan project"
 fi
 
 PYTHON="${AURSCAN_PYTHON:-}"

@@ -2,12 +2,12 @@
 
 ## Fastest safe setup
 
-The supported user-space installer creates an isolated virtual environment and a launcher without requiring root. Download it separately so you can inspect it before execution:
+Because the canonical repository is private, use an authenticated GitHub CLI checkout. The supported user-space installer then creates an isolated virtual environment and launcher without requiring root:
 
 ```bash
-curl --fail --location https://raw.githubusercontent.com/hakimshifat/aurscan/main/install.sh --output /tmp/aurscan-install.sh
-less /tmp/aurscan-install.sh
-bash /tmp/aurscan-install.sh
+gh repo clone hakimshifat/aurscan "$HOME/src/aurscan"
+less "$HOME/src/aurscan/install.sh"
+"$HOME/src/aurscan/install.sh"
 ```
 
 Then make the launcher discoverable and verify the installation:
@@ -37,10 +37,10 @@ Use `AURSCAN_HOME` to select the virtual-environment directory, `AURSCAN_BIN_DIR
 AURSCAN_HOME="$HOME/.local/share/aurscan" \
 AURSCAN_BIN_DIR="$HOME/.local/bin" \
 AURSCAN_PYTHON="$(command -v python3.12)" \
-bash /tmp/aurscan-install.sh
+"$HOME/src/aurscan/install.sh"
 ```
 
-The remote archive URL can be overridden for testing or a controlled mirror with `AURSCAN_SOURCE_URL`. The default is the repository's `main` branch archive.
+For a public fork or controlled mirror, set `AURSCAN_SOURCE_URL` to a public `.tar.gz` source archive. The default private-repository workflow uses the authenticated `gh repo clone` path; anonymous raw GitHub downloads are intentionally not assumed to work.
 
 ## Repository checkout
 
