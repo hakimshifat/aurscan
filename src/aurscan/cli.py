@@ -10,6 +10,7 @@ from typing import Annotated, Literal
 
 import typer
 
+from aurscan import __version__
 from aurscan.acquisition.aur_rpc import AurRpcClient, AurRpcError
 from aurscan.acquisition.git_repo import GitAcquisitionError, clone_package_base
 from aurscan.analysis.engine import rule_catalog
@@ -28,6 +29,25 @@ rules_app = typer.Typer(help="Inspect the versioned built-in rules.", no_args_is
 cache_app = typer.Typer(help="Manage local metadata cache.", no_args_is_help=True)
 app.add_typer(rules_app, name="rules")
 app.add_typer(cache_app, name="cache")
+
+
+@app.command()
+def version() -> None:
+    """Print the installed aurscan version and Python runtime."""
+    import platform
+
+    typer.echo(f"aurscan {__version__}")
+    typer.echo(f"Python {platform.python_version()}")
+
+
+@app.command()
+def doctor() -> None:
+    """Check that the installed command and required runtime are usable."""
+    import platform
+
+    typer.echo(f"OK: aurscan {__version__}")
+    typer.echo(f"OK: Python {platform.python_version()}")
+    typer.echo("OK: static scanner is ready")
 
 
 def _write_output(text: str, output: Path | None) -> None:

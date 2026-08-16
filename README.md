@@ -26,13 +26,92 @@ Version `0.1.0` implements the first complete vertical slice: bounded local repo
 
 ## Installation
 
-The package targets Python 3.12 or newer on Arch Linux. Install the local project with:
+The easiest installation method is the repository installer. It creates an isolated Python virtual environment under your user account, installs a launcher in `~/.local/bin`, and does not require root privileges or modify system Python.
+
+### Recommended: one-command user installation
+
+Download the installer first, then run it. Keeping the download and execution as separate commands makes the script easy to inspect before use:
 
 ```bash
-python -m pip install .
+curl --fail --location https://raw.githubusercontent.com/hakimshifat/aurscan/main/install.sh --output /tmp/aurscan-install.sh
+less /tmp/aurscan-install.sh
+bash /tmp/aurscan-install.sh
 ```
 
-Optional dependencies are available for the TUI and the Tree-sitter integration path:
+The installer stores the environment in `~/.local/share/aurscan/venv` and creates `~/.local/bin/aurscan`. If `~/.local/bin` is not already on your `PATH`, run:
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+aurscan doctor
+aurscan version
+```
+
+To install into a different user-owned location, set `AURSCAN_HOME` and `AURSCAN_BIN_DIR`:
+
+```bash
+AURSCAN_HOME="$HOME/.local/share/aurscan" \
+AURSCAN_BIN_DIR="$HOME/.local/bin" \
+bash /tmp/aurscan-install.sh
+```
+
+The installer is idempotent, so running it again upgrades the existing environment. It requires Python 3.12 or newer. Set `AURSCAN_PYTHON=/path/to/python3.12` if the preferred interpreter is not discoverable automatically.
+
+### From a cloned repository
+
+```bash
+git clone https://github.com/hakimshifat/aurscan.git
+cd aurscan
+./install.sh
+aurscan doctor
+```
+
+### With pipx
+
+If you already use [pipx](https://pipx.pypa.io/), install the latest GitHub version into an isolated environment with:
+
+```bash
+pipx install 'aurscan @ git+https://github.com/hakimshifat/aurscan.git'
+aurscan doctor
+```
+
+### Developer installation
+
+For contributors who need tests, linting, typing, and optional parser/TUI dependencies:
+
+```bash
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e '.[dev]'
+```
+
+Common repository shortcuts are also available:
+
+```bash
+make install         # user-space installer
+make install-smoke   # isolated installer verification
+make test
+make lint
+make typecheck
+make build
+```
+
+You can also launch the CLI through the Python module entry point:
+
+```bash
+python -m aurscan version
+```
+
+### Upgrade and uninstall
+
+Upgrade an installer-managed copy by rerunning `install.sh`. To remove it, delete the isolated environment and launcher:
+
+```bash
+rm -rf "$HOME/.local/share/aurscan"
+rm -f "$HOME/.local/bin/aurscan"
+```
+
+Optional dependencies are available for the TUI and Tree-sitter integration path:
 
 ```bash
 python -m pip install 'aurscan[tui,ast]'
