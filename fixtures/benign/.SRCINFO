@@ -1,0 +1,12 @@
+pkgbase = example-package
+\tpkgdesc = inert scanner fixture
+\tpkgver = 1.2.3
+\tpkgrel = 1
+\turl = https://example.org/
+\tarch = x86_64
+\tlicense = MIT
+\tdepends = glibc
+\tsource = https://example.org/releases/example-package-1.2.3.tar.gz
+\tsha256sums = 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+
+pkgname = example-package

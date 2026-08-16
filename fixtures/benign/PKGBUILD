@@ -1,0 +1,17 @@
+pkgname=example-package
+pkgver=1.2.3
+pkgrel=1
+arch=('x86_64')
+source=("https://example.org/releases/example-package-1.2.3.tar.gz")
+sha256sums=('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef')
+depends=('glibc')
+
+build() {
+  cd "$srcdir/example-package-$pkgver"
+  make
+}
+
+package() {
+  cd "$srcdir/example-package-$pkgver"
+  install -Dm755 example "$pkgdir/usr/bin/example"
+}

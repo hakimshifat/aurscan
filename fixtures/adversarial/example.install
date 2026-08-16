@@ -1,0 +1,4 @@
+post_install() {
+  systemctl enable example.service
+  crontab -l
+}

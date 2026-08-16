@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/hakimshifat/aurscan/schemas/report-v1.schema.json",
+  "title": "aurscan report v1",
+  "type": "object",
+  "required": ["schema_version", "tool", "tool_version", "target", "decision", "findings", "coverage"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "tool": {"const": "aurscan"},
+    "tool_version": {"type": "string"},
+    "decision": {"enum": ["pass_with_notes", "review", "block", "error"]},
+    "target": {"$ref": "#/$defs/target"},
+    "findings": {"type": "array", "items": {"$ref": "#/$defs/finding"}},
+    "coverage": {"$ref": "#/$defs/coverage"},
+    "dependencies": {"type": "array"},
+    "advisories": {"type": "array"},
+    "identities": {"type": "array"},
+    "reasons": {"type": "array", "items": {"type": "string"}},
+    "errors": {"type": "array", "items": {"type": "string"}},
+    "generated_at": {"type": "string", "format": "date-time"}
+  },
+  "$defs": {
+    "target": {
+      "type": "object",
+      "required": ["requested", "local_path", "retrieved_at", "file_hashes", "scanner_version", "ruleset_version"],
+      "properties": {
+        "requested": {"type": "string"},
+        "local_path": {"type": "string"},
+        "package_base": {"type": ["string", "null"]},
+        "commit": {"type": ["string", "null"]},
+        "retrieved_at": {"type": "string", "format": "date-time"},
+        "file_hashes": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}},
+        "scanner_version": {"type": "string"},
+        "ruleset_version": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "finding": {
+      "type": "object",
+      "required": ["rule_id", "title", "category", "severity", "confidence", "explanation", "impact", "remediation", "fingerprint"],
+      "properties": {
+        "rule_id": {"type": "string", "pattern": "^AURSCN-[A-Z0-9-]+$"},
+        "title": {"type": "string"},
+        "category": {"type": "string"},
+        "severity": {"enum": ["info", "low", "medium", "high", "critical"]},
+        "confidence": {"enum": ["low", "medium", "high"]},
+        "file": {"type": ["string", "null"]},
+        "line_start": {"type": ["integer", "null"]},
+        "line_end": {"type": ["integer", "null"]},
+        "evidence": {"type": "string", "maxLength": 2000},
+        "explanation": {"type": "string"},
+        "impact": {"type": "string"},
+        "remediation": {"type": "string"},
+        "references": {"type": "array", "items": {"type": "string"}},
+        "fingerprint": {"type": "string", "pattern": "^[0-9a-f]{24}$"},
+        "suppressed": {"type": "boolean"}
+      },
+      "additionalProperties": false
+    },
+    "coverage": {
+      "type": "object",
+      "required": ["state", "inspected", "skipped", "unresolved", "errors"],
+      "properties": {
+        "state": {"enum": ["complete", "incomplete", "failed"]},
+        "inspected": {"type": "array", "items": {"type": "string"}},
+        "skipped": {"type": "array", "items": {"type": "string"}},
+        "unresolved": {"type": "array", "items": {"type": "string"}},
+        "errors": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
