@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -57,15 +58,31 @@ class AurRpcClient:
             headers={"User-Agent": "aurscan/0.1.0 (+static-security-scanner)"},
         )
 
+    def __enter__(self) -> AurRpcClient:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self._client.close()
+
     def info(self, names: list[str]) -> AurResponse:
         if not names or len(names) > 200:
             raise AurRpcError("AUR info request must contain 1..200 package names")
         checked = [validate_package_name(name) for name in names]
-        response = self._client.get(f"{self.base_url}/info", params=[("arg[]", name) for name in checked])
-        if response.status_code != 200 or len(response.content) > 4 * 1024 * 1024:
-            raise AurRpcError(f"AUR RPC returned HTTP {response.status_code}")
         try:
-            payload: dict[str, Any] = response.json()
+            with self._client.stream("GET", f"{self.base_url}/info", params=[("arg[]", name) for name in checked]) as response:
+                if response.status_code != 200:
+                    raise AurRpcError(f"AUR RPC returned HTTP {response.status_code}")
+                body = bytearray()
+                for chunk in response.iter_bytes(chunk_size=65_536):
+                    body.extend(chunk)
+                    if len(body) > 4 * 1024 * 1024:
+                        raise AurRpcError("AUR RPC response exceeded its size limit")
+        except httpx.HTTPError as exc:
+            raise AurRpcError("could not reach the AUR RPC") from exc
+        try:
+            payload: dict[str, Any] = json.loads(body)
+            if not isinstance(payload, dict):
+                raise ValueError("expected an object")
         except ValueError as exc:
             raise AurRpcError("AUR RPC returned invalid JSON") from exc
         if payload.get("version") != 5 or payload.get("type") not in {"multiinfo", "error"}:

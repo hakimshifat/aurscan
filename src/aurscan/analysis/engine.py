@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from aurscan.models import Confidence, Coverage, Finding, ParsedRecipe, Severity
 from aurscan.redaction import safe_evidence
 
-RULESET_VERSION = "2026.08.0"
+RULESET_VERSION = "2026.12.0"
 
 
 def _finding(recipe: ParsedRecipe, **kwargs: object) -> Finding:
@@ -55,12 +55,18 @@ def _domain_flags(value: str) -> list[str]:
 
 def _source_findings(recipe: ParsedRecipe) -> list[Finding]:
     findings: list[Finding] = []
-    strong = next(
-        (name for name in ("sha512sums", "sha256sums", "b2sums", "sha384sums") if name in recipe.checksums),
-        None,
-    )
+    counts = Counter(source.architecture for source in recipe.sources)
+    indexes: Counter[str | None] = Counter()
     for source in recipe.sources:
-        value = source.value
+        arch = source.architecture
+        suffix = f"_{arch}" if arch else ""
+        strong = next(
+            (name + suffix for name in ("sha512sums", "sha256sums", "b2sums", "sha384sums") if name + suffix in recipe.checksums),
+            None,
+        )
+        index = indexes[arch]
+        indexes[arch] += 1
+        value = source.value.split("::", 1)[-1]
         if value.startswith("http://"):
             findings.append(
                 _finding(
@@ -98,7 +104,7 @@ def _source_findings(recipe: ParsedRecipe) -> list[Finding]:
                         remediation="Declare a matching strong checksum for every remote source and review changes deliberately.",
                     )
                 )
-            elif len(recipe.checksums[strong]) < len(recipe.sources):
+            elif len(recipe.checksums[strong]) != counts[arch]:
                 findings.append(
                     _finding(
                         recipe,
@@ -111,12 +117,16 @@ def _source_findings(recipe: ParsedRecipe) -> list[Finding]:
                         line_start=source.line,
                         line_end=source.line,
                         evidence=f"{strong}={recipe.checksums[strong]!r}",
-                        explanation="The recovered checksum array has fewer entries than the source array.",
+                        explanation="The recovered checksum array has a different length from the matching source array.",
                         impact="At least one source may be accepted without strong integrity verification.",
                         remediation="Provide exactly one strong checksum per source entry.",
                     )
                 )
-        if any(value == "SKIP" for values in recipe.checksums.values() for value in values):
+        if any(
+            index < len(values) and values[index] == "SKIP"
+            for name, values in recipe.checksums.items()
+            if (name.endswith(suffix) if arch else "_" not in name)
+        ):
             findings.append(
                 _finding(
                     recipe,
@@ -216,8 +226,8 @@ def _command_findings(recipe: ParsedRecipe) -> list[Finding]:
         text = command.text
         lower = text.lower()
         evidence = safe_evidence(text)
-        if re.search(r"\b(curl|wget|fetch)\b[^\n]*\|[^\n]*(sh|bash|python|perl|ruby|php)\b", lower) or re.search(
-            r"\b(base64|openssl|xxd)\b[^\n]*\|[^\n]*(sh|bash)\b", lower
+        if re.search(r"\b(curl|wget|fetch)\b[^|]*\|\s*(?:[^\s|]*/)?(?:sh|bash|python|perl|ruby|php)\b", lower) or re.search(
+            r"\b(base64|openssl|xxd)\b[^|]*\|\s*(?:[^\s|]*/)?(?:sh|bash)\b", lower
         ):
             findings.append(
                 _finding(
@@ -311,7 +321,9 @@ def _command_findings(recipe: ParsedRecipe) -> list[Finding]:
                     remediation="Limit writes to $srcdir and $pkgdir and let package metadata describe installed files.",
                 )
             )
-        if command.file.endswith(".install") and re.search(r"\b(systemctl|service|crontab|update-initramfs|useradd|groupadd|udevadm)\b", lower):
+        if (command.file.endswith(".install") or command.file == ".INSTALL") and re.search(
+            r"\b(systemctl|service|crontab|update-initramfs|useradd|groupadd|udevadm)\b", lower
+        ):
             findings.append(
                 _finding(
                     recipe,

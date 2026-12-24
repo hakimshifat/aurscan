@@ -17,15 +17,16 @@ CLI/TUI
 | Module | Responsibility |
 |---|---|
 | `models.py` | Immutable normalized entities: targets, recipes, findings, coverage, identities, advisories, inventory. |
-| `parsing/` | Declarative `.SRCINFO` parsing and conservative literal/command recovery from Bash text. |
+| `parsing/` | Declarative `.SRCINFO` parsing and conservative Tree-sitter Bash inspection. |
 | `analysis/engine.py` | Versioned source, command, lifecycle, permission, obfuscation, and metadata rules. |
-| `scanner.py` | Bounded local traversal, content hashing, parse orchestration, and report assembly. |
+| `scanner.py` | Bounded local traversal, hashing and parsing of the same snapshot, and report assembly. |
 | `acquisition/` | Exact AUR metadata, hardened Git retrieval, and content-addressed cache. |
 | `advisory/` | Exact-identity OSV adapter surface. |
 | `inventory/` | Read-only installed-package inventory fallback. |
+| `history.py`, `artifact.py`, `audit.py` | Local Git recipe comparisons, streamed package archive inspection, and read-only installed recipe review and upgrade preflight. |
 | `graph/` | Bounded dependency graph primitives and Arch-version helper. |
 | `policy/` | Explicit block/review/pass/error decision logic and exit codes. |
 | `report/` | Escaped terminal output plus deterministic JSON and SARIF. |
 | `tui/` | Optional presentation shell over shared application services. |
 
-The current release implements the local static vertical slice and the hardened service boundaries. Full dependency enrichment, history diff analysis, batch orchestration, and a complete installed-package dashboard are planned subsequent milestones and are not represented as complete in the CLI.
+Full dependency enrichment, advisory integration, and the installed-package dashboard remain planned.

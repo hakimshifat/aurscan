@@ -2,27 +2,25 @@
 
 `aurscan` is a local, CLI-first, evidence-based scanner for Arch Linux AUR package recipes. It inspects `PKGBUILD`, `.install`, `.SRCINFO`, source declarations, and recipe commands **without executing repository content**. A result is a risk assessment with explicit confidence and coverage; it is never a safety certification.
 
+I started building `aurscan` while the AUR was under attack so I could review package recipes for suspicious behavior before building them.
+
 > **Safety invariant:** the default static path never sources, evaluates, imports, or shell-interprets a scanned recipe or downloaded source. Unresolved Bash behavior is reported as incomplete coverage rather than treated as benign.
 
-## Current release
+## Quick start
 
-Version `0.1.0` implements the first complete vertical slice: bounded local repository traversal, content hashing, declarative `.SRCINFO` parsing, conservative Bash inspection, source-integrity and behavior rules, deterministic policy decisions, terminal/JSON/SARIF reports, an optional Textual shell, and a read-only pacman inventory adapter. Remote AUR acquisition and OSV adapters are included as hardened service modules, while history diff, full dependency enrichment, and installed-package batch orchestration remain explicitly marked for subsequent milestones.
+Run these commands as a regular user after [installation](#installation).
 
-| Capability | Status |
+| What you want to review | Command |
 |---|---|
-| Local `PKGBUILD` and `.install` scan | Implemented |
-| `.SRCINFO` data parser | Implemented |
-| Source/checksum/URL rules | Implemented |
-| Static command and lifecycle rules | Implemented |
-| Hash-pinned local report metadata | Implemented |
-| JSON and SARIF output | Implemented |
-| Exact AUR RPC v5 client | Implemented as service module |
-| Hardened AUR Git retrieval | Implemented as service module |
-| OSV exact-identity adapter | Implemented as service module |
-| Read-only pacman inventory | Implemented as fallback adapter |
-| Full dependency graph and history diff | Planned next milestone |
-| Installed dashboard workflows | Thin optional shell only |
-| Dynamic builds or host installation | Deliberately out of scope |
+| The recipe in the current directory | `aurscan scan` |
+| A local recipe checkout | `aurscan scan ./package` |
+| The current recipe for an AUR package | `aurscan scan --aur package-name` |
+| Changes since your last reviewed commit | `aurscan diff --base REVIEWED_COMMIT` |
+| A built package file before installation | `aurscan scan-artifact ./package.pkg.tar.zst` |
+| Recipes for installed foreign packages | `aurscan audit` |
+| Available upgrades and AUR recipe findings | `aurscan preflight --online` |
+
+Run `aurscan doctor` to check the available tools and `aurscan COMMAND --help` for command options. Package review uses static inspection. Dependency enrichment, advisory integration, and the installed-package dashboard remain planned.
 
 ## Installation
 
@@ -80,7 +78,7 @@ aurscan doctor
 
 ### Developer installation
 
-For contributors who need tests, linting, typing, and optional parser/TUI dependencies:
+Install the development extras for tests, linting, type checking, and the optional TUI.
 
 ```bash
 python3.12 -m venv .venv
@@ -115,31 +113,71 @@ rm -rf "$HOME/.local/share/aurscan"
 rm -f "$HOME/.local/bin/aurscan"
 ```
 
-Optional dependencies are available for the TUI and Tree-sitter integration path:
+The normal installation includes Tree-sitter Bash and Zstandard support. To add the TUI, install the `tui` extra.
 
 ```bash
-python -m pip install 'aurscan[tui,ast]'
+python -m pip install 'aurscan[tui]'
 ```
 
 ## Usage
 
-Scan a local AUR checkout without network access:
+### Scan a recipe
+
+Run `aurscan scan` inside a package checkout, or pass a directory or a `PKGBUILD` path. Use `--aur` for an exact package name when a local path has the same name. Use `--offline` to require a local scan.
 
 ```bash
-aurscan scan --local ./package --offline --format terminal
-aurscan scan --local ./package --format json --output report.json
-aurscan scan --local ./package --format sarif --output report.sarif
+aurscan scan ./package --offline
+aurscan scan --aur package-name
+aurscan scan ./package -f json -o report.json
+aurscan scan ./package -f sarif -o report.sarif
 ```
 
-A report is pinned to the local file hashes and, when the repository contains a readable Git `HEAD`, the current commit SHA. Exit codes are stable: `0` is `pass_with_notes`, `1` is `review`, `2` is `block`, `3` is invalid input/configuration, `4` is acquisition failure, and `5` is parser or internal failure. A `pass_with_notes` result must not be interpreted as “safe.”
+The report includes hashes of the captured files and the commit when available. A commit identifies the checkout's base. Use the file hashes to identify the scanned working tree, which can contain local edits.
 
-The exact AUR command is available for users who explicitly allow network acquisition:
+### Review changes
 
 ```bash
-aurscan scan package-name --format json --output report.json
+aurscan diff
+aurscan diff ./package --base HEAD~1
+aurscan diff ./package --base REVIEWED_COMMIT -f json -o changes.json
 ```
 
-The client performs an exact package lookup and refuses an absent or ambiguous result. It uses the AUR RPC v5 response shape documented by ArchWiki [1].
+`diff` compares the working tree against a local commit. The default baseline is `HEAD`. Use an older commit for changes across upgrades. It shows changed recipe files and install hooks, changed checksum arrays, added or removed sources, and findings added or removed. A finding that simply moves to another line keeps its identity in the comparison. The baseline commit must already exist in the local checkout.
+
+### Inspect a built package
+
+```bash
+aurscan scan-artifact ./package-1.0-1-x86_64.pkg.tar.zst
+```
+
+The archive scan checks package metadata, embedded install commands, paths, permissions, and system hook or service entries. It reads archive members without extracting them. Coverage is limited to those checks and excludes binary malware analysis and signature verification.
+
+### Audit installed recipes and preview upgrades
+
+```bash
+aurscan audit
+aurscan audit package-name --recipe-dir ~/builds
+aurscan audit --online -f json -o audit.json
+aurscan preflight
+aurscan preflight --online
+```
+
+`audit` uses pacman's installed foreign-package inventory and looks for recipes in the yay and paru caches under `${XDG_CACHE_HOME:-~/.cache}`. Repeat `--recipe-dir` to search other locations. Use `--online` to look up packages without a cached checkout. An unavailable recipe is reported per package. The audit reviews the located recipe and records its provenance as unverified for cache entries. It cannot establish which recipe produced the installed files.
+
+`preflight` lists repository updates from the existing local pacman databases, skips upgrades marked ignored by pacman, and marks the listed archives unreviewed. With `--online`, it checks the AUR versions of installed foreign packages and scans upgrade candidates. Offline preflight can review a cached recipe, with upgrade availability shown as unknown. Both commands leave package databases, builds, and installations untouched.
+
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| `0` | Pass with notes, or no pending review reported |
+| `1` | Findings or gaps require review |
+| `2` | A scan produced a blocking verdict |
+| `3` | Invalid input or local setup failure |
+| `4` | Remote acquisition failed during a single-package scan |
+| `5` | Parser or scanner error prevented a verdict |
+
+A batch reports per-package outcomes in terminal and JSON output. Blocking findings take precedence in the batch exit code.
 
 ## Security model
 

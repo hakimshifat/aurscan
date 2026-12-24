@@ -12,13 +12,13 @@ The relevant adversaries include a malicious or compromised AUR maintainer, a co
 
 A user or CI job invokes the CLI and policy layer. Acquisition retrieves untrusted AUR metadata or repository content. Non-executing parsers convert that content into bounded normalized data. Rules, policy, and renderers operate on normalized data, while terminal, JSON, and SARIF consumers remain output trust boundaries because attacker-controlled strings may reach them.
 
-## Controls in v0.1.0
+## Controls
 
 | Threat | Control |
 |---|---|
-| Recipe executes during parsing | The scanner reads bytes and uses conservative lexical recovery only; it never invokes Bash, `source`, command substitution, or makepkg. |
+| Recipe executes during parsing | The scanner reads bytes and uses Tree-sitter syntax inspection and conservative literal recovery; it never invokes Bash, `source`, command substitution, or makepkg. |
 | Path traversal or symlink escape | Traversal does not follow symlinked directories or files, requires regular files, and records skipped paths. |
-| Parser denial of service | File, line, repository, and file-count caps are enforced before rule evaluation. |
+| Parser denial of service | Local scans cap file size, line count, and repository traversal. Archive scans cap compressed and expanded bytes, metadata size, and member count. |
 | Remote text attacks terminal | C0/C1 controls, ANSI/OSC sequences, bidi controls, and untrusted evidence are sanitized before terminal output. |
 | Secret leakage | Credential-like URL userinfo and query parameters are redacted before report serialization. |
 | Insecure remote acquisition | AUR RPC and OSV adapters require HTTPS, bounded responses, timeouts, and no redirects. Git uses a fixed argument vector and isolated environment. |
@@ -28,4 +28,4 @@ A user or CI job invokes the CLI and policy layer. Acquisition retrieves untrust
 
 ## Residual risk
 
-A conservative static analyzer cannot perfectly model Bash. The current lexical fallback should be treated as a first milestone implementation; it reports unresolved dynamic constructs instead of inferring their behavior. A future Tree-sitter adapter and separate security review are required before treating parser coverage as production-complete. Dynamic builds are explicitly out of scope until a separate worker threat model is approved.
+A conservative static analyzer cannot perfectly model Bash. Tree-sitter supplies syntax, and the scanner reports unresolved constructs where it cannot recover their meaning. Archive review covers member metadata and install commands. It does not establish the behavior of compiled payloads. Dynamic builds are explicitly out of scope until a separate worker threat model is approved.

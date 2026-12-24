@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -14,7 +15,7 @@ class GitAcquisitionError(RuntimeError):
 
 
 def clone_package_base(package_base: str, *, workspace: Path | None = None) -> tuple[Path, str]:
-    if not package_base or "/" in package_base or ".." in package_base:
+    if not re.fullmatch(r"[a-z0-9][a-z0-9@._+\-]{0,99}", package_base) or ".." in package_base:
         raise GitAcquisitionError("invalid package base")
     root = Path(workspace or tempfile.mkdtemp(prefix="aurscan-", dir="/tmp"))
     root.mkdir(mode=0o700, parents=True, exist_ok=True)

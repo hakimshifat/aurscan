@@ -18,7 +18,7 @@ _ANSI = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\))")
 
 def sanitize_text(value: str, limit: int = MAX_TEXT) -> str:
     """Return bounded, printable text safe for terminals and structured output."""
-    value = value[:limit]
+    value = value[:limit].encode("utf-8", "replace").decode("utf-8")
     value = _ANSI.sub("[control-sequence]", value)
     value = _CONTROL.sub("�", value)
     value = unicodedata.normalize("NFKC", value)
