@@ -22,16 +22,27 @@ Run these commands as a regular user after [installation](#installation).
 
 Run `aurscan doctor` to check the available tools and `aurscan COMMAND --help` for command options. Package review uses static inspection. Dependency enrichment, advisory integration, and the installed-package dashboard remain planned.
 
+### Try the bundled fixture
+
+From a checkout, scan the inert sample without network access:
+
+```bash
+aurscan scan --offline ./fixtures/benign --format json
+```
+
+The JSON includes the decision, scanned file hashes, findings, and coverage. The sample recipe produces `pass_with_notes` when the scanner has complete coverage and finds no blocking evidence.
+
 ## Installation
 
 The easiest installation method is the repository installer. It creates an isolated Python virtual environment under your user account, installs a launcher in `~/.local/bin`, and does not require root privileges or modify system Python.
 
 ### Recommended: user installation
 
-This repository is private, so anonymous `raw.githubusercontent.com` downloads are not available. Clone it with your authenticated GitHub CLI, inspect the installer, and run it:
+Clone the repository, check out the release, and review the installer:
 
 ```bash
-gh repo clone hakimshifat/aurscan "$HOME/src/aurscan"
+git clone https://github.com/hakimshifat/aurscan.git "$HOME/src/aurscan"
+git -C "$HOME/src/aurscan" checkout v0.1.1
 less "$HOME/src/aurscan/install.sh"
 "$HOME/src/aurscan/install.sh"
 ```
@@ -54,25 +65,12 @@ AURSCAN_BIN_DIR="$HOME/.local/bin" \
 
 The installer is idempotent, so running it again upgrades the existing environment. It requires Python 3.12 or newer. Set `AURSCAN_PYTHON=/path/to/python3.12` if the preferred interpreter is not discoverable automatically.
 
-### From a cloned repository
-
-For a public fork or a checkout obtained through another trusted channel:
-
-```bash
-git clone https://github.com/hakimshifat/aurscan.git
-cd aurscan
-./install.sh
-aurscan doctor
-```
-
-For this private repository, use `gh repo clone` as shown above. The installer detects the local `pyproject.toml` and installs from the checkout without downloading another copy.
-
 ### With pipx
 
-If you already use [pipx](https://pipx.pypa.io/), install the latest GitHub version into an isolated environment with:
+If you already use [pipx](https://pipx.pypa.io/), install the tagged release into an isolated environment with:
 
 ```bash
-pipx install 'aurscan @ git+https://github.com/hakimshifat/aurscan.git'
+pipx install 'aurscan @ git+https://github.com/hakimshifat/aurscan.git@v0.1.1'
 aurscan doctor
 ```
 

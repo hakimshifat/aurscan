@@ -172,7 +172,7 @@ class ScanTarget(StrictModel):
     commit: str | None = None
     retrieved_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     file_hashes: dict[str, str] = {}
-    scanner_version: str = "0.1.0"
+    scanner_version: str = "0.1.1"
     ruleset_version: str = "2026.08.0"
 
 
@@ -210,7 +210,7 @@ class DependencyNode(StrictModel):
 class ScanReport(StrictModel):
     schema_version: str = "1.0.0"
     tool: str = "aurscan"
-    tool_version: str = "0.1.0"
+    tool_version: str = "0.1.1"
     target: ScanTarget
     decision: Decision
     reasons: tuple[str, ...] = ()

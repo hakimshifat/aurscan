@@ -55,7 +55,7 @@ class AurRpcClient:
             timeout=httpx.Timeout(10.0, connect=5.0),
             limits=httpx.Limits(max_connections=4),
             follow_redirects=False,
-            headers={"User-Agent": "aurscan/0.1.0 (+static-security-scanner)"},
+            headers={"User-Agent": "aurscan/0.1.1 (+static-security-scanner)"},
         )
 
     def __enter__(self) -> AurRpcClient:

@@ -182,7 +182,7 @@ def graph(
 ) -> None:
     """Display dependency graph entry points without installing dependencies."""
     typer.echo(f"graph requested for {package_name}; depth={depth}; max-nodes={max_nodes}")
-    typer.echo("Dependency enrichment is intentionally separated from the static local scanner in v0.1.0.")
+    typer.echo("Dependency enrichment is intentionally separated from the static local scanner in v0.1.1.")
 
 
 @app.command()
@@ -300,7 +300,7 @@ def tui() -> None:
 @cache_app.command("update")
 def cache_update() -> None:
     """Refresh advisory/AUR cache data explicitly; no repository content is executed."""
-    typer.echo("No remote cache snapshot is configured in v0.1.0; local scans remain available offline.")
+    typer.echo("No remote cache snapshot is configured in v0.1.1; local scans remain available offline.")
 
 
 if __name__ == "__main__":

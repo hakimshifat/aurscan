@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -9,12 +8,9 @@ ROOT = Path(__file__).parents[2]
 
 
 def test_module_version_command_starts() -> None:
-    env = os.environ.copy()
-    env["PYTHONPATH"] = str(ROOT / "src")
     completed = subprocess.run(
         [sys.executable, "-m", "aurscan", "version"],
         cwd=ROOT,
-        env=env,
         capture_output=True,
         text=True,
         check=False,

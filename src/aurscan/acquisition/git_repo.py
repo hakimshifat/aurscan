@@ -61,7 +61,7 @@ def _read_commit(repo: Path) -> str | None:
         return None
     text = head.read_text(encoding="utf-8", errors="replace").strip()
     if text.startswith("ref: "):
-        ref = repo / ".git" / text[6:]
+        ref = repo / ".git" / text.removeprefix("ref: ")
         if ref.is_file() and not ref.is_symlink():
             text = ref.read_text(encoding="ascii", errors="ignore").strip()
     if len(text) == 40 and all(char in "0123456789abcdef" for char in text.lower()):

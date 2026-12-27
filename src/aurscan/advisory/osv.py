@@ -25,7 +25,7 @@ class OsvClient:
             timeout=httpx.Timeout(10.0, connect=5.0),
             limits=httpx.Limits(max_connections=4),
             follow_redirects=False,
-            headers={"User-Agent": "aurscan/0.1.0"},
+            headers={"User-Agent": "aurscan/0.1.1"},
         )
 
     def query(

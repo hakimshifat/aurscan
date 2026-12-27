@@ -14,7 +14,7 @@ def run_tui() -> None:
         def compose(self) -> ComposeResult:
             yield Header()
             yield Static(
-                "Installed-package dashboard\n\nUse the CLI for scan selection in v0.1.0. No install, build, shell, or host mutation actions are exposed."
+                "Installed-package dashboard\n\nUse the CLI for scan selection in v0.1.1. No install, build, shell, or host mutation actions are exposed."
             )
             yield Footer()
 

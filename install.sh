@@ -39,12 +39,12 @@ if [[ ! -f "$SOURCE_DIR/pyproject.toml" ]]; then
     curl --fail --location --retry 3 --connect-timeout 10 --max-time 120 --output "$ARCHIVE" "$AURSCAN_SOURCE_URL"
     tar --extract --gzip --file "$ARCHIVE" --directory "$TEMP_DIR"
     SOURCE_DIR="$(find "$TEMP_DIR" -mindepth 1 -maxdepth 1 -type d -print -quit)"
-  elif command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
-    printf 'Cloning %s with the authenticated GitHub CLI\n' "$AURSCAN_REPOSITORY"
-    gh repo clone "$AURSCAN_REPOSITORY" "$TEMP_DIR/aurscan" -- --depth=1
+  elif command -v git >/dev/null 2>&1; then
+    printf 'Cloning %s\n' "$AURSCAN_REPOSITORY"
+    git clone --depth=1 -- "https://github.com/$AURSCAN_REPOSITORY.git" "$TEMP_DIR/aurscan"
     SOURCE_DIR="$TEMP_DIR/aurscan"
   else
-    fail "this repository is private; clone it with 'gh repo clone $AURSCAN_REPOSITORY' or set AURSCAN_SOURCE_URL to a public source archive"
+    fail "install Git or set AURSCAN_SOURCE_URL to a trusted source archive"
   fi
   [[ -n "$SOURCE_DIR" && -f "$SOURCE_DIR/pyproject.toml" ]] || fail "source did not contain a valid aurscan project"
 fi

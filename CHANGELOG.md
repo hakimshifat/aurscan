@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
+
+- Correct Git commit pinning for newly cloned AUR repositories.
+- Fix CI coverage accounting and test scanner input, inventory, and acquisition paths.
 
 - Parse and hash the same input snapshot. Tree-sitter handles multiline Bash syntax and architecture-specific source and checksum arrays.
 - Add local Git recipe comparisons, read-only archive scans, installed-recipe audits, and an upgrade preflight.
